@@ -24,3 +24,7 @@ docker-compose up --build
 ```bash
 docker-compose up -d --build
 ```
+6. **check the browser**
+```bash
+http://localhost:8085/spring-mvc-mysql-demo-docker
+```
