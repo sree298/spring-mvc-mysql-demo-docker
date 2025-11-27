@@ -27,23 +27,39 @@ public class WebConfig implements WebMvcConfigurer {
         InternalResourceViewResolver resolver = new InternalResourceViewResolver();
         resolver.setPrefix("/WEB-INF/views/");
         resolver.setSuffix(".jsp");
+        resolver.setContentType("text/html; charset=UTF-8");
         return resolver;
     }
 
-    // DataSource configuration for MySQL (Docker)
+    // DataSource configuration for MySQL (works for Docker + local)
     @Bean
     public DataSource dataSource() {
         DriverManagerDataSource dataSource = new DriverManagerDataSource();
 
         dataSource.setDriverClassName("com.mysql.cj.jdbc.Driver");
 
-        // IMPORTANT: 'db' is the MySQL service name in docker-compose.yml
-        dataSource.setUrl(
-            "jdbc:mysql://db:3306/demo_db?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC"
-        );
+        // Read from environment variables if present, else fall back to defaults.
+        // In Docker Compose, set:
+        //   DB_HOST=db
+        //   DB_NAME=demo_db
+        //   DB_USERNAME=demo_user
+        //   DB_PASSWORD=demo123
 
-        dataSource.setUsername("demo_user");   // must match docker-compose env
-        dataSource.setPassword("demo123");     // must match docker-compose env
+        String host = System.getenv().getOrDefault("DB_HOST", "localhost");
+        String dbName = System.getenv().getOrDefault("DB_NAME", "demo_db");
+
+        String urlEnv = System.getenv("DB_URL"); // full URL override if provided
+        String url = (urlEnv != null && !urlEnv.isEmpty())
+                ? urlEnv
+                : "jdbc:mysql://" + host + ":3306/" + dbName
+                    + "?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC";
+
+        String username = System.getenv().getOrDefault("DB_USERNAME", "demo_user");
+        String password = System.getenv().getOrDefault("DB_PASSWORD", "demo123");
+
+        dataSource.setUrl(url);
+        dataSource.setUsername(username);
+        dataSource.setPassword(password);
 
         return dataSource;
     }
